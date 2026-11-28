@@ -7,6 +7,7 @@ import FilterDropdown from '@/components/FilterDropdown.vue';
 import OnOffBtn from '@/components/OnOffBtn.vue';
 import { useDevices } from '@/composables/useDevices';
 import type { Vertical } from '@/types/DbDevice';
+import { useRooms } from '@/composables/useRooms';
 
 const props = defineProps<{
 
@@ -60,7 +61,13 @@ const lightColor = computed(() => {
     return rgb ? toCssColor(rgb) : undefined;
 });
 
+const { loadRooms, getRoomById } = useRooms();
+
+const roomName = computed(() =>
+    props.roomId === undefined ? "All Rooms" : getRoomById(props.roomId)?.name ?? "");
+
 onMounted(loadDevices);
+onMounted(loadRooms);
 
 </script>
 
@@ -70,7 +77,7 @@ onMounted(loadDevices);
 
         <div>
 
-            <h2 @click="loadDevices">Devices</h2>
+            <h2>{{ roomName }}</h2>
 
             <div class="select-options">
 

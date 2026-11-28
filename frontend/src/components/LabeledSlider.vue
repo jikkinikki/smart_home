@@ -77,6 +77,7 @@ function updateSlider() {
 
         width: 100%;
         appearance: none;
+        background: transparent;
         border-radius: 1000px;
 
         margin-top: 0.5em;

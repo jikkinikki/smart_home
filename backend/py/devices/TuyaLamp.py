@@ -72,7 +72,29 @@ class TuyaLamp(Device.Device, Lamp.Lamp):
         if not super().set_brightness(brightness, nowait=nowait):
             return False;
 
-        self.tuyaDevice.set_brightness_percentage(brightness, nowait=nowait)
+        # Same as tinytuya's set_brightness_percentage, but without sending switch=True,
+        # so a lamp that is off stays off
+        bulb = self.tuyaDevice
+        if not bulb.bulb_configured:
+            bulb.detect_bulb(nowait=nowait)
+
+        value = int(bulb.dpset["value_max"] * brightness // 100)
+        if value < bulb.dpset["value_min"]:
+            return bulb.turn_off(nowait=nowait)
+
+        state = bulb.state()
+        if "Error" in state:
+            raise RuntimeError(state["Error"])
+
+        if state.get("mode") == bulb.DPS_MODE_COLOUR:
+            hue, saturation, _ = bulb.colour_hsv(state=state)
+            colour = bulb.hsv_to_hexvalue(hue, saturation, value / bulb.dpset["value_max"], bulb.dpset["value_hexformat"])
+            bulb.set_value(bulb.dpset["colour"], colour, nowait=nowait)
+        else:
+            bulb.set_multiple_values({
+                bulb.dpset["brightness"]: value,
+                bulb.dpset["mode"]: bulb.DPS_MODE_WHITE,
+            }, nowait=nowait)
 
     def set_temperature(self, temperature: int, nowait: bool = False):
 

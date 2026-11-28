@@ -66,6 +66,7 @@ function onclick(){
     grid-template-columns: auto 1fr auto;
     gap: 10px;
     align-items: center;
+    background-color: var(--surface);
 
     .icon {
 
