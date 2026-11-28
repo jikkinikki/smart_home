@@ -3,6 +3,9 @@ import { ref, watch, defineEmits } from 'vue';
 import LabeledSlider from './LabeledSlider.vue';
 import ColorPresets from './ColorPresets.vue';
 import type { LightMode } from '@/types/Device';
+import brightnessIcon from '@/assets/icons/control-brightness.svg';
+import colorIcon from '@/assets/icons/mode-color.svg';
+import temperatureIcon from '@/assets/icons/mode-temperature.svg';
 import { colorGradient, colorStops, getHueColor, getHuePosition, hexToRgb, temperatureGradient,
     temperatureStops, type RGB } from '@/utils/lightColor';
 
@@ -95,7 +98,7 @@ function onColorSliderChange(value: number) {
     <div class="back-panel">
 
         <LabeledSlider v-model="brightness" @change="(value) => emits('brightness', value)" class="brightness-slider"
-            label="Brightness"></LabeledSlider>
+            label="Brightness" :iconSrc="brightnessIcon"></LabeledSlider>
     </div>
 
     <div class="back-panel">
@@ -110,7 +113,7 @@ function onColorSliderChange(value: number) {
         </div>
 
         <LabeledSlider v-if="inRGBMode" v-model="hue" @change="onColorSliderChange" class="color-slider"
-            :style="{ '--track-gradient': colorGradient }" label="Color">
+            :style="{ '--track-gradient': colorGradient }" label="Color" :iconSrc="colorIcon">
 
             <ColorPresets :stops="colorStops" :values="colorPresetValues" :selectedValue="pickedColor ? null : hue"
                 @select="onColorSliderChange">
@@ -128,7 +131,8 @@ function onColorSliderChange(value: number) {
         </LabeledSlider>
 
         <LabeledSlider v-else v-model="temperature" @change="onTemperatureChange" class="temperature-slider"
-            :style="{ '--track-gradient': temperatureGradient }" label="temperature">
+            :style="{ '--track-gradient': temperatureGradient }" label="temperature"
+            :iconSrc="temperatureIcon">
 
             <ColorPresets :stops="temperatureStops" :values="temperaturePresetValues" :selectedValue="temperature"
                 @select="onTemperatureChange">

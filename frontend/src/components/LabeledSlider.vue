@@ -17,7 +17,8 @@ const emit = defineEmits<{
 
 const props = defineProps<{
 
-    label: string
+    label: string,
+    iconSrc?: string
 }>();
 
 function updateSlider() {
@@ -32,7 +33,11 @@ function updateSlider() {
     <div class="container">
 
         <div class="slider-info">
-            <p>{{ label }}</p>
+
+            <div class="label-area">
+                <img v-if="iconSrc" class="slider-icon" :src="iconSrc" alt="">
+                <p>{{ label }}</p>
+            </div>
             <p>{{ amount }}%</p>
         </div>
 
@@ -51,10 +56,28 @@ function updateSlider() {
 
 .container {
 
+    .label-area {
+
+        display: flex;
+        align-items: center;
+
+        .slider-icon {
+
+            filter: brightness(0) invert(0.6);
+            margin-right: 4px;
+            width: 20px;
+        }
+
+        p {
+
+            margin: 0px;
+        }
+    }
+
     .slider-info {
 
         display: flex;
-        justify-content: space-between
+        justify-content: space-between;
     }
 
     p {
@@ -62,6 +85,13 @@ function updateSlider() {
         margin-top: 0;
         margin-bottom: 0.5em;
         text-transform: capitalize;
+
+        img {
+
+            height: 1em;
+            margin-right: 0.4em;
+            vertical-align: middle;
+        }
     }
 
     input {
