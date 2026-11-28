@@ -69,7 +69,7 @@ function onTemperatureChange(value: number) {
 }
 
 // Where the quick picks above the sliders are. Starts at 1, the slider's min.
-const temperaturePresetValues = [1, 25, 50, 75, 100];
+const temperaturePresetValues = [1, 20, 40, 60, 80, 100];
 
 // Red, yellow, green, cyan, blue: the main points of colorStops (rounded, the slider only does whole numbers).
 // The last dot is a color picker instead (see pickedColor).
