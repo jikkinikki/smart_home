@@ -33,8 +33,13 @@ let lastUpdate = 0;
 const waitTime = 100;
 const waiting = new Map<string, DeviceUpdate>();
 let delayedFunc: null | ReturnType<typeof setTimeout> = null;
+let failedHandler: (ids: string[]) => void = () => {};
 
-export function setDevicesValues(devices: DeviceUpdate[]): void {
+// onFailed gets the ids of the devices where a value didn't go through
+export function setDevicesValues(devices: DeviceUpdate[], onFailed?: (ids: string[]) => void): void {
+
+    if (onFailed)
+        failedHandler = onFailed;
 
     // Merge into pending updates so different values for the same device aren't lost
     for (const device of devices) {
@@ -67,5 +72,30 @@ export function setDevicesValues(devices: DeviceUpdate[]): void {
     waiting.clear();
 
     if (body.length > 0)
-        apiRequest("PATCH", "api/devices", body);
+        sendDevicesValues(body);
+}
+
+interface DevicesValuesResponse {
+
+    results: { id: string, results: Record<string, boolean> }[],
+    missing: string[]
+}
+
+async function sendDevicesValues(body: { id: string }[]) {
+
+    try {
+        const response = await apiRequest<DevicesValuesResponse>("PATCH", "api/devices", body);
+
+        const failed = response.results
+            .filter(device => Object.values(device.results).includes(false))
+            .map(device => device.id);
+
+        failed.push(...response.missing);
+
+        if (failed.length > 0)
+            failedHandler(failed);
+    }
+    catch {
+        failedHandler(body.map(device => device.id));
+    }
 }

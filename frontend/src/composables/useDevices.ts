@@ -42,7 +42,21 @@ export function useDevices(roomId?: number) {
         if (devices.value.length == 0)
             return;
 
-        const states = await getDevicesState(devices.value.map(device => device.id));
+        await applyDevicesState(devices.value.map(device => device.id), false);
+
+        modeOnLoad.value = getMajorityMode(devices.value);
+    }
+
+    // A change didn't reach these devices, so show their real values again
+    function reloadDevicesState(ids: string[]) {
+
+        applyDevicesState(ids, true);
+    }
+
+    // overwrite = false only fills in values that aren't set yet
+    async function applyDevicesState(ids: string[], overwrite: boolean) {
+
+        const states = await getDevicesState(ids);
 
         for (const state of states) {
 
@@ -51,14 +65,20 @@ export function useDevices(roomId?: number) {
             if (!device)
                 continue;
 
-            device.isOn ??= state.power ?? undefined;
-            device.brightness ??= state.brightness ?? undefined;
-            device.temperature ??= state.temperature ?? undefined;
-            device.color ??= state.color ?? undefined;
-            device.mode ??= state.mode ?? undefined;
-        }
+            const values = {
+                isOn: state.power ?? undefined,
+                brightness: state.brightness ?? undefined,
+                temperature: state.temperature ?? undefined,
+                color: state.color ?? undefined,
+                mode: state.mode ?? undefined
+            };
 
-        modeOnLoad.value = getMajorityMode(devices.value);
+            for (const [key, value] of Object.entries(values) as [keyof typeof values, never][]) {
+
+                if (overwrite || device[key] === undefined)
+                    device[key] = value;
+            }
+        }
     }
 
     // The mode most devices were in when they were loaded. Only set on load,
@@ -215,7 +235,7 @@ export function useDevices(roomId?: number) {
 
     function updateDevices(devices: DeviceUpdate[]) {
 
-        setDevicesValues(devices);
+        setDevicesValues(devices, reloadDevicesState);
     }
 
     return {

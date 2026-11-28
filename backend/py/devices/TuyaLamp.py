@@ -60,12 +60,12 @@ class TuyaLamp(Device.Device, Lamp.Lamp):
     def turn_on(self, nowait: bool = False):
         super().turn_on(nowait=nowait)
 
-        self.tuyaDevice.turn_on(nowait=nowait)
+        return self.tuyaDevice.turn_on(nowait=nowait)
 
     def turn_off(self, nowait: bool = False):
         super().turn_off(nowait=nowait)
 
-        self.tuyaDevice.turn_off(nowait=nowait)
+        return self.tuyaDevice.turn_off(nowait=nowait)
 
     def set_brightness(self, brightness: int, nowait: bool = False):
 
@@ -89,9 +89,9 @@ class TuyaLamp(Device.Device, Lamp.Lamp):
         if state.get("mode") == bulb.DPS_MODE_COLOUR:
             hue, saturation, _ = bulb.colour_hsv(state=state)
             colour = bulb.hsv_to_hexvalue(hue, saturation, value / bulb.dpset["value_max"], bulb.dpset["value_hexformat"])
-            bulb.set_value(bulb.dpset["colour"], colour, nowait=nowait)
+            return bulb.set_value(bulb.dpset["colour"], colour, nowait=nowait)
         else:
-            bulb.set_multiple_values({
+            return bulb.set_multiple_values({
                 bulb.dpset["brightness"]: value,
                 bulb.dpset["mode"]: bulb.DPS_MODE_WHITE,
             }, nowait=nowait)
@@ -101,10 +101,10 @@ class TuyaLamp(Device.Device, Lamp.Lamp):
         if not super().set_temperature(temperature, nowait=nowait):
             return False;
 
-        self.tuyaDevice.set_colourtemp_percentage(temperature, nowait=nowait)
+        return self.tuyaDevice.set_colourtemp_percentage(temperature, nowait=nowait)
 
     def set_color(self, color: tuple[int, int, int], nowait: bool = False):
         if not super().set_color(color, nowait=nowait):
             return False;
 
-        self.tuyaDevice.set_colour(color[0], color[1], color[2], nowait=nowait)
+        return self.tuyaDevice.set_colour(color[0], color[1], color[2], nowait=nowait)

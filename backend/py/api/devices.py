@@ -98,35 +98,42 @@ def set_devices_values(updates: List[DeviceValues], request: Request):
 def _apply_and_remember(device, values: DeviceValues, device_states):
     # Remembered while holding the lock, so a state read can't overwrite it with older values
     with device.connection_lock:
-        results = _apply_values(device, values)
-
-        capabilities = _get_capabilities(device)
         sent = values.model_dump(exclude={"id"}, exclude_none=True)
-        device_states.remember(device, {key: value for key, value in sent.items() if key in capabilities})
 
-    return results
+        try:
+            results = _apply_values(device, values)
+        except Exception as exc:
+            print(f"Couldn't update {device.get_device_name() or device.id}: {exc.__class__.__name__}: {exc}")
+            results = {key: False for key in sent}
+
+        # Only the values that went through, so a failed one keeps the device's real value
+        capabilities = _get_capabilities(device)
+        device_states.remember(device, {key: value for key, value in sent.items() if key in capabilities and results.get(key)})
+
+    return {
+        "id": device.id,
+        "results": results,
+    }
 
 
 def _apply_values(device, values: DeviceValues):
     results = {}
 
     if values.power is not None:
-        if values.power:
-            device.turn_on()
-        else:
-            device.turn_off()
-        results["power"] = True
+        results["power"] = _succeeded(device.turn_on() if values.power else device.turn_off())
 
     if values.brightness is not None:
-        results["brightness"] = bool(device.set_brightness(values.brightness))
+        results["brightness"] = _succeeded(device.set_brightness(values.brightness))
 
     if values.temperature is not None:
-        results["temperature"] = bool(device.set_temperature(values.temperature))
+        results["temperature"] = _succeeded(device.set_temperature(values.temperature))
 
     if values.color is not None:
-        results["color"] = bool(device.set_color(values.color))
+        results["color"] = _succeeded(device.set_color(values.color))
 
-    return {
-        "id": device.id,
-        "results": results,
-    }
+    return results
+
+
+def _succeeded(result) -> bool:
+    # False = the value was refused, a dict with "Error" = tinytuya couldn't reach the device
+    return result is not False and not (isinstance(result, dict) and "Error" in result)
