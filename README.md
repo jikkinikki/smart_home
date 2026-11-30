@@ -21,11 +21,6 @@ Built mobile-first, so it works like an app on your phone.
 <p>
   <img src="docs/screenshots/rooms.png" width="200" alt="Rooms">
   <img src="docs/screenshots/room.png" width="200" alt="Room control">
-  <img src="docs/screenshots/manage-rooms.png" width="200" alt="Manage rooms">
-</p>
-<p>
-  <img src="docs/screenshots/manage-devices.png" width="200" alt="Manage devices">
-  <img src="docs/screenshots/assistant-settings.png" width="200" alt="Assistant settings">
 </p>
 
 ## Tech stack
