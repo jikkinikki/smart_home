@@ -6,7 +6,7 @@ import control.device_handler as dh
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from api import db_devices, device_refetch, devices, rooms
+from api import assistant_settings, db_devices, device_refetch, devices, rooms
 from control.device_refetch import DeviceRefetch
 from control.device_states import DeviceStates
 from utils.startup_reporter import StartupReporter
@@ -54,3 +54,4 @@ app.include_router(devices.router, prefix="/api")
 app.include_router(db_devices.router, prefix="/api")
 app.include_router(device_refetch.router, prefix="/api")
 app.include_router(rooms.router, prefix="/api")
+app.include_router(assistant_settings.router, prefix="/api")

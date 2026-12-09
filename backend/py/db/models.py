@@ -28,3 +28,9 @@ class Device(SQLModel, table=True):
 
     room_id: int | None = Field(default=None, foreign_key="room.id")
     room: Room | None = Relationship(back_populates="devices")
+
+
+class AssistantSettings(SQLModel, table=True):
+    """The assistant's settings. There is only one row (id 1)."""
+    id: int = Field(default=1, primary_key=True)
+    wake_word: str = "hey jarvis"   # the phrase that makes the assistant start listening

@@ -9,6 +9,14 @@ const router = createRouter({
       component: () => import('@/views/Rooms.vue'),
     },
     {
+      path: '/assistant',
+      component: () => import('@/views/Assistant.vue'),
+    },
+    {
+      path: '/assistantSettings',
+      component: () => import('@/views/AssistantSettings.vue'),
+    },
+    {
       path: '/room/:id',
       name: "roomId",
       component: () => import('@/views/ManageRoom.vue'),
