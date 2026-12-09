@@ -19,9 +19,9 @@
     --success: rgb(120, 200, 120);
     --slider-fill: var(--accent);
 
-    --text-h1: rgba(255, 255, 255, 0.95);
-    --text-h2: rgba(255, 255, 255, 0.88);
-    --text-h3: rgba(255, 255, 255, 0.8);
+    --text-h1: rgba(255, 255, 255, 0.8);
+    --text-h2: rgba(255, 255, 255, 0.8);
+    --text-h3: rgba(255, 255, 255, 0.75);
     --text-body: rgba(255, 255, 255, 0.68);
     // --text-button: rgba(255, 255, 255, 0.85);
     --text-link-active: rgba(255, 255, 255, 0.95);
@@ -60,6 +60,8 @@ button{
 h1 {
 
     color: var(--text-h1);
+    font-weight: 400;
+
 }
 
 h2 {

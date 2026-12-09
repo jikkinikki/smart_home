@@ -16,9 +16,11 @@ def _get_capabilities(device) -> list[str]:
 @router.get("")
 def get_devices(request: Request):
     handler = request.app.state.device_handler
+    device_states = request.app.state.device_states
 
-    # Hidden devices are still loaded, they're just not shown in device control
-    devices = [device for device in handler.getAllDevices() if not device.hidden]
+    # Hidden devices are still loaded, they're just not shown in device control.
+    # Devices that aren't connected (yet) are left out until they are, so the frontend never waits for them.
+    devices = [device for device in handler.getAllDevices() if not device.hidden and device_states.is_connected(device)]
 
     return [
         {
@@ -38,7 +40,7 @@ def get_devices_state(request: Request, ids: Optional[List[str]] = Query(None)):
     """
     The devices' current values (ids = only these, leave out for all shown devices).
     They come from memory, which is kept up to date in the background (see control/device_states.py).
-    A value is null when the device doesn't have it or hasn't answered yet.
+    Devices that haven't been read yet are left out. A value is null when the device doesn't have it.
     """
     return request.app.state.device_states.get(ids)
 
@@ -96,15 +98,23 @@ def set_devices_values(updates: List[DeviceValues], request: Request):
 
 
 def _apply_and_remember(device, values: DeviceValues, device_states):
+    sent = values.model_dump(exclude={"id"}, exclude_none=True)
+
+    # Skipped instead of waiting for it to time out, which would hold up the request
+    if not device_states.is_connected(device):
+        return {
+            "id": device.id,
+            "results": {key: False for key in sent},
+        }
+
     # Remembered while holding the lock, so a state read can't overwrite it with older values
     with device.connection_lock:
-        sent = values.model_dump(exclude={"id"}, exclude_none=True)
-
         try:
             results = _apply_values(device, values)
         except Exception as exc:
             print(f"Couldn't update {device.get_device_name() or device.id}: {exc.__class__.__name__}: {exc}")
             results = {key: False for key in sent}
+            device_states.mark_disconnected(device)
 
         # Only the values that went through, so a failed one keeps the device's real value
         capabilities = _get_capabilities(device)

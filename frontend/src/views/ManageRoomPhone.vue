@@ -14,7 +14,7 @@ const props = defineProps<{
     roomId?: number  // leave out for all rooms
 }>();
 
-const { devices, selectedValues, modeOnLoad, isStateLoaded, loadDevices, getIsSelected, toggleSelectedDevice, isAllSelected, toggleSelectAll, selectByVertical,
+const { devicesWithState, selectedValues, modeOnLoad, isStateLoaded, loadDevices, getIsSelected, toggleSelectedDevice, isAllSelected, toggleSelectAll, selectByVertical,
     toggleIsOn, setPower, setBrightness, setBrightnessFor, setHue, setColor } = useDevices(props.roomId);
 
 const verticalFilters: { value: Vertical, label: string }[] = [
@@ -93,7 +93,7 @@ onMounted(loadRooms);
             <!-- Built once the values are in, so each device starts showing the right on/off instead of off -->
             <div v-if="isStateLoaded" class="devices">
 
-                <button_device :class="{ deviceSelected: getIsSelected(device.id) }" v-for="device in devices"
+                <button_device :class="{ deviceSelected: getIsSelected(device.id) }" v-for="device in devicesWithState"
                     @click="onDeviceClick(device.id)" @power="(isOn) => setPower([device], isOn)"
                     @brightness="(value) => setBrightnessFor([device], value)" :device="device">
                 </button_device>
@@ -137,8 +137,6 @@ onMounted(loadRooms);
 h2 {
 
     text-transform: uppercase;
-    font-weight: 300;
-    color: var(--text-body);
     font-size: 20px;
 
     margin: 10px 0px;

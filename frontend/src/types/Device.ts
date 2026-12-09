@@ -16,7 +16,8 @@ export interface Device {
     brightness?: number,
     temperature?: number,
     color?: [number, number, number],
-    mode?: LightMode
+    mode?: LightMode,
+    isConnected?: boolean  // false = the device didn't answer the last time it was read
 }
 
 // Which of the two the lamp is showing: its white temperature or a color

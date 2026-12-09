@@ -35,6 +35,9 @@ export function useDevices(roomId?: number) {
     // Becomes true once the devices' values have arrived, so the controls can be built with them
     const isStateLoaded = ref(false);
 
+    // The devices whose values have arrived (isConnected comes with them)
+    const devicesWithState = computed(() => devices.value.filter(device => device.isConnected !== undefined));
+
     // Fills in the devices' current values. After this the values are only changed here,
     // so a value set while the devices were being read is kept.
     async function loadDevicesState() {
@@ -70,7 +73,8 @@ export function useDevices(roomId?: number) {
                 brightness: state.brightness ?? undefined,
                 temperature: state.temperature ?? undefined,
                 color: state.color ?? undefined,
-                mode: state.mode ?? undefined
+                mode: state.mode ?? undefined,
+                isConnected: state.connected ?? undefined
             };
 
             for (const [key, value] of Object.entries(values) as [keyof typeof values, never][]) {
@@ -240,6 +244,7 @@ export function useDevices(roomId?: number) {
 
     return {
         devices,
+        devicesWithState,
         selectedDevices,
         selectedValues,
         modeOnLoad,

@@ -14,7 +14,8 @@ export interface DeviceState {
     brightness: number | null,
     temperature: number | null,
     color: [number, number, number] | null,
-    mode: LightMode | null
+    mode: LightMode | null,
+    connected: boolean | null  // whether the device answered the last time it was read, null = not read yet
 }
 
 // Asks the devices themselves, so it can take a few seconds

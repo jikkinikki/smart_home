@@ -49,8 +49,6 @@ npm install
 npm install --prefix frontend
 ```
 
-Copy `backend/py/config/keys.example.py` to `keys.py` and fill in your API keys (only needed for the voice assistant).
-
 ### Devices
 
 **Tuya:** run the tinytuya wizard in the project root and enter your Tuya IoT credentials:
@@ -84,7 +82,6 @@ Settings are in `backend/py/config/settings.py`, for example:
 | --- | --- | --- |
 | `DEVICE_STATE_REFRESH_SECONDS` | `10` | How often device states are read |
 | `ZIGBEE_PORT` | `COM4` | Serial port of the Zigbee dongle |
-| `OPENROUTER_MODEL` | `openai/gpt-4o-mini` | LLM used by the voice assistant |
 
 ## Project structure
 

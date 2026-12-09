@@ -134,7 +134,8 @@ function getDeviceIcon() {
 
 <template>
 
-    <div ref="card" class="button-wrapper" @click.capture="onClickCapture" @pointerdown="onPointerDown"
+    <div ref="card" class="button-wrapper" :class="{ notConnected: device.isConnected === false }"
+        :title="device.isConnected === false ? 'Not connected' : undefined" @click.capture="onClickCapture" @pointerdown="onPointerDown"
         @pointermove="onPointerMove" @pointerup="onPointerEnd" @pointercancel="onPointerEnd">
 
         <!-- .stop so switching it doesn't also select/deselect the device -->
@@ -237,6 +238,11 @@ function getDeviceIcon() {
         display: inline;
 
         text-transform: capitalize;
+    }
+
+    &.notConnected .device-name {
+
+        color: var(--text-error);
     }
 }
 </style>
