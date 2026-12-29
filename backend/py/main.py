@@ -6,8 +6,9 @@ import control.device_handler as dh
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from api import assistant_settings, db_devices, device_refetch, devices, rooms, wake_word
+from api import assistant_command, assistant_settings, db_devices, device_refetch, devices, rooms, wake_word
 from api.assistant_settings import SETTINGS_ID
+from assistant.voice_assistant import VoiceAssistant
 from assistant.wake_word_spotter import WakeWordSpotter
 from db.database import engine
 from db.models import AssistantSettings
@@ -43,6 +44,7 @@ async def lifespan(app: FastAPI):
     with Session(engine) as session:
         settings = session.get(AssistantSettings, SETTINGS_ID) or AssistantSettings(id=SETTINGS_ID)
     app.state.wake_word_spotter = WakeWordSpotter(settings.wake_word, settings.wake_word_sensitivity)
+    app.state.voice_assistant = VoiceAssistant(device_handler, app.state.device_states)
 
     yield
 
@@ -65,3 +67,4 @@ app.include_router(device_refetch.router, prefix="/api")
 app.include_router(rooms.router, prefix="/api")
 app.include_router(assistant_settings.router, prefix="/api")
 app.include_router(wake_word.router, prefix="/api")
+app.include_router(assistant_command.router, prefix="/api")

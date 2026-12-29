@@ -11,7 +11,7 @@ from config import keys, settings
 class OpenRouterClient:
     def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None):
         self.api_key = api_key or getattr(keys, "openrouter_api_key", None)
-        self.model = model or getattr(settings, "OPENROUTER_MODEL", "openai/gpt-4o-mini")
+        self.model = model or settings.OPENROUTER_MODEL
         self.api_base = getattr(settings, "OPENROUTER_API_BASE", "https://openrouter.ai/api/v1")
 
     def _headers(self) -> Dict[str, str]:

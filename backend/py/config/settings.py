@@ -18,7 +18,8 @@ ZIGBEE_BAUDRATE = 115200
 
 # ---------- OpenRouter LLM ----------
 
-OPENROUTER_MODEL = "openai/gpt-4o-mini"
+# Picks the commands and writes the reply (assistant/voice_assistant.py)
+OPENROUTER_MODEL = "deepseek/deepseek-v4.1-flash"
 OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
 
 # Voice models: name -> Fish Audio model id.
