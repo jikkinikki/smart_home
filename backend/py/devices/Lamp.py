@@ -1,3 +1,7 @@
+import devices.device_command as device_command
+from devices.device_command import Command
+
+
 class Lamp():
 
     def __init__(self):
@@ -27,6 +31,22 @@ class Lamp():
     # A value is None when the lamp doesn't have it. None for all = can't be read.
     def get_state(self) -> dict | None:
         return None
+
+    # The commands run_command knows, see devices/device_command.py.
+    # A lamp type with more commands adds them to super().get_commands().
+    def get_commands(self) -> dict[str, Command]:
+        return {
+            "turn on": Command(self.turn_on),
+            "turn off": Command(self.turn_off),
+        }
+
+    # Runs a command by name, e.g. run_command("turn on"). False if the name or the arguments don't match
+    # a command, True once it has run (whether the lamp did it isn't checked).
+    def run_command(self, text: str, *args) -> bool:
+        return device_command.run_command(self.get_commands(), text, args)
+
+    def describe_commands(self) -> dict[str, list[dict]]:
+        return device_command.describe_commands(self.get_commands())
 
     def turn_on(self, nowait: bool = False):
 
