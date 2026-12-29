@@ -18,10 +18,10 @@ export default defineConfig({
   server: {
     // Listen on all network interfaces so other devices on the wifi can connect
     host: true,
-    // Forward /api/* to the backend, so the browser never has to reach port 8000 directly
+    // Forward /api/* to the backend, so the browser never has to reach port 8742 directly
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: 'http://localhost:8742',
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },

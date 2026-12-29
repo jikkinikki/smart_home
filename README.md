@@ -72,7 +72,7 @@ Then open **Manage devices** in the app and fetch the devices to add them.
 npm run dev
 ```
 
-Starts the backend on port `8000` and the frontend on port `5173`. Open `http://localhost:5173`, or the network address Vite prints to use it from your phone.
+Starts the backend on port `8742` (reachable on your network, e.g. for microphones) and the frontend on port `5173`. Open `http://localhost:5173`, or the network address Vite prints to use it from your phone.
 
 ## Configuration
 

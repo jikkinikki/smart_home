@@ -1,6 +1,6 @@
 """Devices stream what their microphone hears here, and are told when the wake word is heard.
 
-Connect a WebSocket to /api/assistant/listen (port 8000), one connection per microphone:
+Connect a WebSocket to ws://<backend pc>:8742/api/assistant/listen, one connection per microphone:
 - Optional query parameters: sensitivity (1-100 %, default the saved one), sample_rate (default 16000)
 - Send: binary messages of raw audio, 16-bit little-endian mono PCM
 - Receive: {"heard": "hey jarvis"} when the wake word is heard,
