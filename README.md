@@ -41,7 +41,7 @@ Built mobile-first, so it works like an app on your phone.
 # Backend
 python -m venv venv
 venv\Scripts\activate
-pip install fastapi uvicorn sqlmodel tinytuya bellows zigpy requests
+pip install fastapi uvicorn sqlmodel tinytuya bellows zigpy requests sherpa-onnx numpy
 python backend/py/create_tables.py
 
 # Frontend

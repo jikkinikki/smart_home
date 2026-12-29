@@ -34,3 +34,6 @@ class AssistantSettings(SQLModel, table=True):
     """The assistant's settings. There is only one row (id 1)."""
     id: int = Field(default=1, primary_key=True)
     wake_word: str = "hey jarvis"   # the phrase that makes the assistant start listening
+    # 1-100 %. Higher only reacts when the model is very sure it heard the wake word,
+    # lower reacts more easily but also by mistake.
+    wake_word_sensitivity: int = 10

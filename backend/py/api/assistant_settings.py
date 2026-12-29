@@ -1,8 +1,8 @@
-"""The assistant's settings, e.g. the wake word. Saved in the database so every device uses the same ones."""
+"""The assistant's settings, e.g. the wake word and its sensitivity. Saved in the database so every device uses the same ones."""
 import re
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, field_validator
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session
 
 from db.database import get_session
@@ -15,10 +15,12 @@ SETTINGS_ID = 1
 
 class AssistantSettingsOut(BaseModel):
     wake_word: str
+    wake_word_sensitivity: int
 
 
 class AssistantSettingsIn(BaseModel):
     wake_word: str
+    wake_word_sensitivity: int = Field(ge=1, le=100)
 
     @field_validator("wake_word")
     @classmethod
@@ -38,12 +40,16 @@ def get_assistant_settings(session: Session = Depends(get_session)):
 
 
 @router.put("", response_model=AssistantSettingsOut)
-def save_assistant_settings(settings: AssistantSettingsIn, session: Session = Depends(get_session)):
+def save_assistant_settings(settings: AssistantSettingsIn, request: Request, session: Session = Depends(get_session)):
     saved = session.get(AssistantSettings, SETTINGS_ID) or AssistantSettings(id=SETTINGS_ID)
     saved.wake_word = settings.wake_word
+    saved.wake_word_sensitivity = settings.wake_word_sensitivity
 
     session.add(saved)
     session.commit()
     session.refresh(saved)
+
+    # Microphones streaming to the backend switch to the new settings right away
+    request.app.state.wake_word_spotter.set_settings(saved.wake_word, saved.wake_word_sensitivity)
 
     return saved

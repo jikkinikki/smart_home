@@ -6,7 +6,12 @@ import control.device_handler as dh
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from api import assistant_settings, db_devices, device_refetch, devices, rooms
+from api import assistant_settings, db_devices, device_refetch, devices, rooms, wake_word
+from api.assistant_settings import SETTINGS_ID
+from assistant.wake_word_spotter import WakeWordSpotter
+from db.database import engine
+from db.models import AssistantSettings
+from sqlmodel import Session
 from control.device_refetch import DeviceRefetch
 from control.device_states import DeviceStates
 from utils.startup_reporter import StartupReporter
@@ -35,6 +40,10 @@ async def lifespan(app: FastAPI):
 
     StartupReporter(device_handler).start()
 
+    with Session(engine) as session:
+        settings = session.get(AssistantSettings, SETTINGS_ID) or AssistantSettings(id=SETTINGS_ID)
+    app.state.wake_word_spotter = WakeWordSpotter(settings.wake_word, settings.wake_word_sensitivity)
+
     yield
 
     # Shutdown cleanup goes here
@@ -55,3 +64,4 @@ app.include_router(db_devices.router, prefix="/api")
 app.include_router(device_refetch.router, prefix="/api")
 app.include_router(rooms.router, prefix="/api")
 app.include_router(assistant_settings.router, prefix="/api")
+app.include_router(wake_word.router, prefix="/api")

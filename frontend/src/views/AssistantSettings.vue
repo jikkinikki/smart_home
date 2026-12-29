@@ -79,7 +79,7 @@ onMounted(loadSettings);
 
             <p class="hint">
                 Higher only reacts when it's very sure it heard the wake word. Lower reacts more easily, but also goes
-                off by mistake more often. Saved in this browser, since it depends on the device's microphone.
+                off by mistake more often.
             </p>
 
             <h3>Try it</h3>
