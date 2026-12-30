@@ -1,12 +1,13 @@
 <script lang="ts" setup>
 
 import { computed, onMounted, ref, watch } from 'vue';
+import AssistantAnswerCard from '@/components/AssistantAnswerCard.vue';
 import LabeledSlider from '@/components/LabeledSlider.vue';
-import { askAssistant, getAssistantHome, runDeviceCommand } from '@/api/AssistantApi';
-import { useServerWakeWord } from '@/composables/useServerWakeWord';
+import { askAssistant, getAssistantHome, runDeviceCommand, speakText } from '@/api/AssistantApi';
+import { useServerAssistant } from '@/composables/useServerAssistant';
 import type { AssistantAction, AssistantAnswer, AssistantDevice, CommandArg, CommandParam } from '@/types/Assistant';
 
-// For trying the assistant by hand: text commands, single device commands, the backend's wake word listener,
+// For trying the assistant by hand: text commands, single device commands, voice commands through the backend,
 // and the home exactly as the assistant sees it
 
 interface Exchange {
@@ -74,6 +75,20 @@ async function ask() {
     isAsking.value = false;
 }
 
+const speakingError = ref('');
+
+async function playReply(answer: AssistantAnswer) {
+
+    speakingError.value = '';
+
+    try {
+        serverAssistant.playReply(await speakText(answer.reply, answer.voice));
+    }
+    catch (error) {
+        speakingError.value = `Couldn't speak the reply (${toMessage(error)})`;
+    }
+}
+
 // ---------- one command by hand ----------
 
 const selectedDeviceId = ref('');
@@ -110,34 +125,41 @@ async function runCommand() {
     }
 }
 
-// ---------- the backend's wake word listener ----------
+// ---------- voice commands through the backend ----------
 
-const serverWakeWord = useServerWakeWord();
+const serverAssistant = useServerAssistant();
+const { status: serverStatus, state: serverState } = serverAssistant;
 const useOwnSensitivity = ref(false);
 const ownSensitivity = ref(25);
 
-function startServerListening() {
+const isStreaming = computed(() => serverStatus.value != 'stopped' && serverStatus.value != 'error');
 
-    serverWakeWord.start(useOwnSensitivity.value ? ownSensitivity.value : undefined);
+function startStreaming() {
+
+    serverAssistant.start({ sensitivity: useOwnSensitivity.value ? ownSensitivity.value : undefined });
 }
 
-const serverStatusTexts = {
-    'stopped': 'Not streaming',
-    'connecting': 'Connecting…',
-    'listening': 'Streaming the microphone to the backend',
-    'error': 'Stopped'
-};
+const serverStatusText = computed(() => {
+
+    switch (serverStatus.value) {
+        case 'stopped': return 'Not streaming';
+        case 'connecting': return 'Connecting…';
+        case 'waiting-for-click': return 'Click anywhere to start the microphone';
+        case 'error': return 'Stopped';
+    }
+
+    return {
+        listening: 'Waiting for the wake word',
+        recording: 'Recording the command, stops when you pause',
+        thinking: 'Working out the answer…'
+    }[serverState.value];
+});
 
 // ---------- helpers ----------
 
 function toMessage(error: unknown) {
 
     return error instanceof Error ? error.message : String(error);
-}
-
-function formatArgs(args: CommandArg[]) {
-
-    return args.length ? `(${args.join(', ')})` : '';
 }
 
 function formatState(state: Record<string, unknown>) {
@@ -174,40 +196,20 @@ onMounted(loadHome);
                 <button type="submit" :disabled="!text.trim() || isAsking">{{ isAsking ? 'Thinking…' : 'Send' }}</button>
             </form>
 
-            <article v-for="exchange in exchanges" :key="exchange.time.getTime()" class="exchange">
+            <p v-if="speakingError" class="error-message">{{ speakingError }}</p>
 
-                <div class="exchange-head">
-                    <span class="said">"{{ exchange.text }}"</span>
-                    <span class="hint">{{ exchange.time.toLocaleTimeString() }} · {{ exchange.seconds?.toFixed(1) }} s</span>
-                </div>
+            <AssistantAnswerCard v-for="exchange in exchanges" :key="exchange.time.getTime()" :said="exchange.text"
+                :time="exchange.time" :answer="exchange.answer" :seconds="exchange.seconds" :error="exchange.error">
 
-                <p v-if="exchange.error" class="error-message">{{ exchange.error }}</p>
-
-                <template v-if="exchange.answer">
-
-                    <p class="reply">
-                        <span class="hint">{{ exchange.answer.person }} ({{ exchange.answer.voice }}):</span>
-                        {{ exchange.answer.reply || '(no reply)' }}
-                    </p>
-
-                    <p v-if="exchange.answer.actions.length == 0" class="hint">No commands</p>
-
-                    <ul v-else class="actions">
-                        <li v-for="(action, index) in exchange.answer.actions" :key="index" :class="{ failed: !action.ran }">
-                            <span>{{ action.ran ? '✓' : '✗' }}</span>
-                            <span>{{ action.device_name ?? action.device_id ?? '?' }}</span>
-                            <span>{{ action.command }} {{ formatArgs(action.args) }}</span>
-                        </li>
-                    </ul>
-
+                <div v-if="exchange.answer" class="row">
+                    <button v-if="exchange.answer.reply" @click="playReply(exchange.answer)">Play reply</button>
                     <details>
                         <summary class="hint">Raw answer</summary>
                         <pre>{{ JSON.stringify(exchange.answer, null, 2) }}</pre>
                     </details>
+                </div>
 
-                </template>
-
-            </article>
+            </AssistantAnswerCard>
 
         </section>
 
@@ -256,46 +258,57 @@ onMounted(loadHome);
 
         </section>
 
-        <!-- The backend's wake word listener -->
+        <!-- Voice commands through the backend -->
         <section class="panel">
 
-            <h2>Wake word on the server</h2>
+            <h2>Voice on the server</h2>
             <p class="hint">
-                Streams this browser's microphone to the backend, like a smart home microphone does, so the backend
-                listens for the wake word instead of the browser.
+                Streams this browser's microphone to the backend, like a smart home microphone does. The backend
+                listens for the wake word, records the command until you pause, and answers out loud.
             </p>
 
             <label class="row">
-                <input v-model="useOwnSensitivity" type="checkbox" :disabled="serverWakeWord.status.value != 'stopped' && serverWakeWord.status.value != 'error'">
-                <span>Own sensitivity instead of the saved one</span>
+                <input v-model="useOwnSensitivity" type="checkbox" :disabled="isStreaming">
+                <span>Own wake word sensitivity instead of the saved one</span>
             </label>
 
             <LabeledSlider v-if="useOwnSensitivity" v-model="ownSensitivity" label="Sensitivity"></LabeledSlider>
 
             <div class="row">
 
-                <button v-if="serverWakeWord.status.value == 'stopped' || serverWakeWord.status.value == 'error'"
-                    @click="startServerListening">Start streaming</button>
-                <button v-else @click="serverWakeWord.stop">Stop</button>
+                <button v-if="!isStreaming" @click="startStreaming">Start streaming</button>
+                <template v-else>
+                    <button @click="serverAssistant.stop">Stop</button>
+                    <button :disabled="serverStatus != 'connected' || serverState != 'listening'"
+                        @click="serverAssistant.listenNow">Speak a command now</button>
+                </template>
 
-                <span class="status" :class="serverWakeWord.status.value">{{ serverStatusTexts[serverWakeWord.status.value] }}</span>
+                <span class="status" :class="[serverStatus, serverState]">{{ serverStatusText }}</span>
 
             </div>
 
-            <p v-if="serverWakeWord.errorMessage.value" class="error-message">{{ serverWakeWord.errorMessage.value }}</p>
+            <p v-if="serverAssistant.errorMessage.value" class="error-message">{{ serverAssistant.errorMessage.value }}</p>
 
             <div class="level-meter">
-                <div class="level-meter-fill" :style="{ width: `${serverWakeWord.microphoneLevel.value * 100}%` }"></div>
+                <div class="level-meter-fill" :style="{ width: `${serverAssistant.microphoneLevel.value * 100}%` }"></div>
             </div>
 
-            <p v-if="serverWakeWord.events.value.length == 0" class="hint">Nothing heard yet</p>
-
-            <ul v-else class="events">
-                <li v-for="event in serverWakeWord.events.value" :key="event.time.getTime()" :class="event.type">
+            <ul v-if="serverAssistant.events.value.length" class="events">
+                <li v-for="event in serverAssistant.events.value" :key="event.time.getTime()" :class="event.type">
                     <span class="hint">{{ event.time.toLocaleTimeString() }}</span>
                     <span>{{ event.type == 'heard' ? `Heard "${event.text}"` : event.text }}</span>
                 </li>
             </ul>
+
+            <AssistantAnswerCard v-for="timed in serverAssistant.answers.value" :key="timed.time.getTime()"
+                :said="timed.answer.heard" :time="timed.time" :answer="timed.answer">
+
+                <details>
+                    <summary class="hint">Raw answer</summary>
+                    <pre>{{ JSON.stringify(timed.answer, null, 2) }}</pre>
+                </details>
+
+            </AssistantAnswerCard>
 
         </section>
 
@@ -312,7 +325,7 @@ onMounted(loadHome);
             <p v-else-if="home.length == 0" class="hint">No connected devices</p>
 
             <article v-for="device in home" :key="device.id" class="device">
-                <div class="exchange-head">
+                <div class="device-head">
                     <span class="said">{{ device.name }}</span>
                     <span class="hint">{{ device.room ?? 'No room' }}</span>
                 </div>
@@ -381,7 +394,7 @@ onMounted(loadHome);
     color: var(--success);
 }
 
-.exchange, .device {
+.device {
 
     display: flex;
     flex-direction: column;
@@ -397,7 +410,7 @@ onMounted(loadHome);
     }
 }
 
-.exchange-head {
+.device-head {
 
     display: flex;
     justify-content: space-between;
@@ -409,7 +422,7 @@ onMounted(loadHome);
     color: var(--text-h3);
 }
 
-.actions, .events {
+.events {
 
     display: flex;
     flex-direction: column;
@@ -424,7 +437,7 @@ onMounted(loadHome);
         gap: 10px;
     }
 
-    li.failed, li.error {
+    li.error {
         color: var(--text-error);
     }
 
@@ -441,8 +454,12 @@ onMounted(loadHome);
     flex: 1;
 }
 
-.status.listening {
+.status.connected.listening {
     color: var(--success);
+}
+
+.status.connected.recording, .status.connected.thinking {
+    color: var(--accent);
 }
 
 .status.error {

@@ -41,11 +41,38 @@ export function runDeviceCommand(deviceId: string, command: string, args: Comman
     return assistantRequest("POST", "run", { device_id: deviceId, command, args });
 }
 
-// Where to stream the microphone to, for the backend's wake word listener (backend/py/api/wake_word.py)
-export function getWakeWordSocketUrl(sampleRate: number, sensitivity?: number): string {
+// The reply spoken with the assistant's voice (Fish Audio)
+export async function speakText(text: string, voice?: string): Promise<Blob> {
+
+    const response = await fetch(`${BASE_URL}/speak`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, voice: voice || null })
+    });
+
+    if (!response.ok) {
+
+        const body = await response.json().catch(() => undefined);
+        throw new Error(`${response.status}${body?.detail ? `: ${body.detail}` : ""}`);
+    }
+
+    return response.blob();
+}
+
+export interface VoiceSocketOptions {
+
+    sampleRate: number
+    // This microphone's own wake word sensitivity, undefined uses the saved one
+    sensitivity?: number
+    // false: the page listens for the wake word itself and tells the backend when to record
+    detectWakeWord?: boolean
+}
+
+// Where to stream the microphone to for voice commands (backend/py/api/assistant_voice.py)
+export function getVoiceSocketUrl({ sampleRate, sensitivity, detectWakeWord = true }: VoiceSocketOptions): string {
 
     const protocol = location.protocol == "https:" ? "wss" : "ws";
-    const query = new URLSearchParams({ sample_rate: String(sampleRate) });
+    const query = new URLSearchParams({ sample_rate: String(sampleRate), detect_wake_word: String(detectWakeWord) });
 
     if (sensitivity !== undefined)
         query.set("sensitivity", String(sensitivity));
