@@ -22,6 +22,8 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://localhost:8742',
+        // WebSockets too, e.g. streaming the microphone to the backend's wake word listener
+        ws: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },

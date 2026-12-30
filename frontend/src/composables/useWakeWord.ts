@@ -33,8 +33,8 @@ const SENSITIVITY_CHANGE_DELAY_MS = 300;
 const DETECTED_LIGHT_MS = 2000;
 const HEARD_HISTORY_LENGTH = 10;
 
-// Sends the microphone's samples to the page in chunks
-const MICROPHONE_PROCESSOR = `
+// Sends the microphone's samples to the page in chunks (also used by useServerWakeWord)
+export const MICROPHONE_PROCESSOR = `
 class MicrophoneProcessor extends AudioWorkletProcessor {
     process(inputs) {
         const samples = inputs[0][0];

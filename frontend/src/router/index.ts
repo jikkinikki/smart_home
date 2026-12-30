@@ -17,6 +17,10 @@ const router = createRouter({
       component: () => import('@/views/AssistantSettings.vue'),
     },
     {
+      path: '/assistantDebug',
+      component: () => import('@/views/AssistantDebug.vue'),
+    },
+    {
       path: '/room/:id',
       name: "roomId",
       component: () => import('@/views/ManageRoom.vue'),

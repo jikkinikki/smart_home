@@ -6,7 +6,8 @@ import HamburgerMenu, { type MenuLink } from './HamburgerMenu.vue'
 const menuLinks: MenuLink[] = [
     { to: "/manageDevices", label: "Manage devices" },
     { to: "/manageRooms", label: "Manage rooms" },
-    { to: "/assistantSettings", label: "Assistant settings" }
+    { to: "/assistantSettings", label: "Assistant settings" },
+    { to: "/assistantDebug", label: "Assistant debugger" }
 ];
 </script>
 
