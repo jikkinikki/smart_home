@@ -15,10 +15,10 @@ VAD_MODEL = BACKEND_DIR / "models" / "silero-vad" / "silero_vad.onnx"
 VAD_SAMPLE_RATE = 16000
 
 # This long without speech after speaking ends the command
-PAUSE_SECONDS = 1.0
+PAUSE_SECONDS = 2.0
 # Nothing said this long after the wake word: there's no command
 WAIT_FOR_SPEECH_SECONDS = 5
-MAX_SECONDS = 15
+MAX_SECONDS = 30
 
 
 class CommandRecorder:
