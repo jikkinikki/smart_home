@@ -7,8 +7,12 @@ One OpenRouter call gets the home (every connected device: id, name, room, curre
 run with their argument ranges) and what the user said, and answers with the commands to run and the reply.
 The commands run through each device's run_command (devices/device_command.py). Only if one of them doesn't run is
 there a second call, to correct the reply.
+
+The last HISTORY_LENGTH exchanges are sent along, so the user can follow up ("that's too bright").
 """
 import json
+import time
+from collections import deque
 
 from sqlmodel import Session, select
 
@@ -18,8 +22,12 @@ from assistant.speaker_manager import SpeakerManager
 from db.database import engine
 from db.models import Room
 
+HISTORY_LENGTH = 10
+
 INSTRUCTIONS = """You control a smart home. You get its devices and what the user said.
 Each device has an id, name, room, its current state, and the commands it can run with their arguments.
+history has your last exchanges with the user, oldest first: what they said, what you ran and what you replied.
+Use it to understand follow-ups like "that's too much" or "turn it back on", but only act on what the user said now.
 
 Answer with JSON only, in this shape:
 {"actions": [{"device_id": "...", "command": "...", "args": []}], "reply": "..."}
@@ -39,6 +47,7 @@ class VoiceAssistant:
         self.speaker_manager = SpeakerManager()
         # Made when first needed, it fails without a Fish Audio key
         self._tts: FishTTS | None = None
+        self.history: deque[dict] = deque(maxlen=HISTORY_LENGTH)
 
     def handle_audio(self, wav: bytes) -> dict:
         """The same as handle_text, for a recording of what the user said. Nothing is run when nothing was heard."""
@@ -62,7 +71,8 @@ class VoiceAssistant:
         personality = person.build_system_prompt()
         system_prompt = f"{personality}\n\n{INSTRUCTIONS}"
 
-        user_prompt = json.dumps({"devices": self.describe_home(), "user_said": text}, ensure_ascii=False)
+        user_prompt = json.dumps({"devices": self.describe_home(), "history": self.describe_history(),
+                                  "user_said": text}, ensure_ascii=False)
         answer = _parse_answer(self.llm.generate(system_prompt, user_prompt, response_format="json"))
 
         actions = [self.run_action(action) for action in _as_list(answer.get("actions"))]
@@ -72,7 +82,20 @@ class VoiceAssistant:
         if failed:
             reply = self.correct_reply(personality, text, reply, failed)
 
+        self.history.append({"time": time.time(), "user_said": text, "actions": actions, "reply": reply})
+
         return {"heard": text, "actions": actions, "reply": reply, "person": person.name, "voice": person.voice_model}
+
+    def describe_history(self) -> list[dict]:
+        now = time.time()
+
+        return [{
+            "minutes_ago": round((now - exchange["time"]) / 60),
+            "user_said": exchange["user_said"],
+            "ran": [{"device": action["device_name"] or action["device_id"], "command": action["command"],
+                     "args": action["args"]} for action in exchange["actions"] if action["ran"]],
+            "reply": exchange["reply"],
+        } for exchange in list(self.history)]
 
     def describe_home(self) -> list[dict]:
         """The devices the assistant can use: shown, connected and with commands."""
