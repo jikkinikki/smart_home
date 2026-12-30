@@ -1,6 +1,7 @@
 """Voice commands: devices stream what their microphone hears here, and get the assistant's answer back.
 
 Connect a WebSocket to ws://<backend pc>:8742/api/assistant/listen, one connection per microphone.
+Devices on the same wifi find the backend's address with mDNS, see utils/network_announcer.py.
 
 Optional query parameters:
 - sensitivity: the wake word sensitivity for this microphone (1-100 %), default the saved one

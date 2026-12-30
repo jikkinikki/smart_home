@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from api import assistant_command, assistant_settings, db_devices, device_refetch, devices, assistant_voice, rooms
 from api.assistant_settings import SETTINGS_ID
+from config.settings import BACKEND_PORT
 from assistant.voice_assistant import VoiceAssistant
 from assistant.wake_word_spotter import WakeWordSpotter
 from db.database import engine
@@ -15,6 +16,7 @@ from db.models import AssistantSettings
 from sqlmodel import Session
 from control.device_refetch import DeviceRefetch
 from control.device_states import DeviceStates
+from utils.network_announcer import NetworkAnnouncer
 from utils.startup_reporter import StartupReporter
 
 
@@ -46,9 +48,13 @@ async def lifespan(app: FastAPI):
     app.state.wake_word_spotter = WakeWordSpotter(settings.wake_word, settings.wake_word_sensitivity)
     app.state.voice_assistant = VoiceAssistant(device_handler, app.state.device_states)
 
+    # So devices on the wifi find the backend without its IP address
+    network_announcer = NetworkAnnouncer(BACKEND_PORT, {"voice_path": app.url_path_for("listen_for_voice_commands")})
+    await network_announcer.start()
+
     yield
 
-    # Shutdown cleanup goes here
+    await network_announcer.stop()
 
 
 app = FastAPI(lifespan=lifespan)

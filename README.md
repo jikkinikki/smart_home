@@ -41,7 +41,7 @@ Built mobile-first, so it works like an app on your phone.
 # Backend
 python -m venv venv
 venv\Scripts\activate
-pip install fastapi uvicorn sqlmodel tinytuya bellows zigpy requests sherpa-onnx numpy
+pip install fastapi uvicorn sqlmodel tinytuya bellows zigpy requests sherpa-onnx numpy zeroconf
 python backend/py/create_tables.py
 
 # Frontend
@@ -73,6 +73,8 @@ npm run dev
 ```
 
 Starts the backend on port `8742` (reachable on your network, e.g. for microphones) and the frontend on port `5173`. Open `http://localhost:5173`, or the network address Vite prints to use it from your phone.
+
+The backend announces itself on the network with mDNS, so devices on the same wifi (e.g. an ESP32 microphone) find it without its IP address: as the service `_smarthome._tcp`, or the host name `smart-home-backend.local`. See `backend/py/utils/network_announcer.py`.
 
 ## Configuration
 

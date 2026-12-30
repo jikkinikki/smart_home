@@ -1,5 +1,10 @@
 # Project settings. API keys go in keys.py (gitignored), not here.
 
+# ---------- Network ----------
+
+# Announced on the network for devices to find (utils/network_announcer.py). Must match --port in package.json
+BACKEND_PORT = 8742
+
 # ---------- Fish Audio TTS ----------
 
 TTS_ENGINE = "drama-3"
