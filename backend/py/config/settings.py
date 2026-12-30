@@ -31,10 +31,10 @@ SPEECH_TO_TEXT_LANGUAGE = None
 # Voice models: name -> Fish Audio model id.
 # Find ids with FishTTS().search_voice_models("narrator") or on fish.audio.
 VOICE_MODELS = {
-    "bixby": "",
+    "announcer": "56864186c8ee4e10920b4a102c27830b",
     # "narrator": "c70cfb98867a4bfb9ae20d2401257b92",
 }
-DEFAULT_VOICE = "bixby"
+DEFAULT_VOICE = "announcer"
 
 # Allowed [mood] tags. Drama 3 accepts any free-form [direction],
 # but using a mood not listed here prints a warning.

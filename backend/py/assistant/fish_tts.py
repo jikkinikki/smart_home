@@ -7,7 +7,7 @@ Voices, moods and the engine are configured in settings.py. The API key goes in 
     tts.speak("[happy] Lights are on!")                       # default voice
     tts.speak("[whispering] goodnight", voice="narrator")     # voice by name from settings
     tts.speak("<|speaker:0|>[calm] Hi.<|speaker:1|>[excited] Hey!",
-              voice=["bixby", "narrator"])                    # multi-speaker dialogue
+              voice=["announcer", "narrator"])                    # multi-speaker dialogue
 """
 
 import os
