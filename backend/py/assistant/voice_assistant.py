@@ -1,5 +1,8 @@
 """Turns what the user said into device commands and a spoken reply.
 
+Voice: the recording goes through speech-to-text (Whisper, through OpenRouter), then the same as text,
+and the reply is spoken with Fish Audio.
+
 One OpenRouter call gets the home (every connected device: id, name, room, current state, and the commands it can
 run with their argument ranges) and what the user said, and answers with the commands to run and the reply.
 The commands run through each device's run_command (devices/device_command.py). Only if one of them doesn't run is
@@ -9,6 +12,7 @@ import json
 
 from sqlmodel import Session, select
 
+from assistant.fish_tts import FishTTS
 from assistant.openrouter_client import OpenRouterClient
 from assistant.speaker_manager import SpeakerManager
 from db.database import engine
@@ -33,6 +37,24 @@ class VoiceAssistant:
         self.device_states = device_states
         self.llm = llm or OpenRouterClient()
         self.speaker_manager = SpeakerManager()
+        # Made when first needed, it fails without a Fish Audio key
+        self._tts: FishTTS | None = None
+
+    def handle_audio(self, wav: bytes) -> dict:
+        """The same as handle_text, for a recording of what the user said. Nothing is run when nothing was heard."""
+        text = self.llm.transcribe(wav)
+
+        if not text:
+            return {"heard": "", "actions": [], "reply": "", "person": "", "voice": ""}
+
+        return self.handle_text(text)
+
+    def speak(self, text: str, voice: str | None = None) -> bytes:
+        """The reply as audio, in settings.TTS_AUDIO_FORMAT. voice: a name from settings.VOICE_MODELS."""
+        if self._tts is None:
+            self._tts = FishTTS()
+
+        return self._tts.synthesize(text, voice=voice or None)
 
     def handle_text(self, text: str) -> dict:
         """{"heard": text, "actions": [{"device_id", "device_name", "command", "args", "ran"}], "reply": "..."}"""

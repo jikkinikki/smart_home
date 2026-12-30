@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 from typing import Any, Dict, Optional
 
@@ -49,6 +50,29 @@ class OpenRouterClient:
 
         body = response.json()
         return body["choices"][0]["message"]["content"]
+
+    def transcribe(self, wav: bytes) -> str:
+        """What's said in the recording, with the speech-to-text model in settings."""
+        payload: Dict[str, Any] = {
+            "model": settings.SPEECH_TO_TEXT_MODEL,
+            "input_audio": {"data": base64.b64encode(wav).decode("ascii"), "format": "wav"},
+            "provider": {"order": [settings.SPEECH_TO_TEXT_PROVIDER]},
+        }
+
+        if settings.SPEECH_TO_TEXT_LANGUAGE:
+            payload["language"] = settings.SPEECH_TO_TEXT_LANGUAGE
+
+        response = requests.post(
+            f"{self.api_base}/audio/transcriptions",
+            headers=self._headers(),
+            json=payload,
+            timeout=60,
+        )
+
+        if not response.ok:
+            raise RuntimeError(f"OpenRouter speech-to-text error: {response.status_code} - {response.text}")
+
+        return response.json().get("text", "").strip()
 
     @staticmethod
     def parse_json_response(text: str):

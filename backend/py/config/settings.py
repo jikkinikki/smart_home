@@ -22,6 +22,12 @@ ZIGBEE_BAUDRATE = 115200
 OPENROUTER_MODEL = "deepseek/deepseek-v4.1-flash"
 OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
 
+# Turns the spoken command into text (OpenRouter's /audio/transcriptions)
+SPEECH_TO_TEXT_MODEL = "openai/whisper-large-v3-turbo"
+SPEECH_TO_TEXT_PROVIDER = "deepinfra"
+# ISO-639-1 code, e.g. "en" or "sv". None = Whisper works out the language itself.
+SPEECH_TO_TEXT_LANGUAGE = None
+
 # Voice models: name -> Fish Audio model id.
 # Find ids with FishTTS().search_voice_models("narrator") or on fish.audio.
 VOICE_MODELS = {

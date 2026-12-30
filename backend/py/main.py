@@ -6,7 +6,7 @@ import control.device_handler as dh
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from api import assistant_command, assistant_settings, db_devices, device_refetch, devices, rooms, wake_word
+from api import assistant_command, assistant_settings, db_devices, device_refetch, devices, assistant_voice, rooms
 from api.assistant_settings import SETTINGS_ID
 from assistant.voice_assistant import VoiceAssistant
 from assistant.wake_word_spotter import WakeWordSpotter
@@ -66,5 +66,5 @@ app.include_router(db_devices.router, prefix="/api")
 app.include_router(device_refetch.router, prefix="/api")
 app.include_router(rooms.router, prefix="/api")
 app.include_router(assistant_settings.router, prefix="/api")
-app.include_router(wake_word.router, prefix="/api")
+app.include_router(assistant_voice.router, prefix="/api")
 app.include_router(assistant_command.router, prefix="/api")

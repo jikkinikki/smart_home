@@ -50,7 +50,7 @@ class FishTTS:
 
         empty = [name for name, model_id in settings.VOICE_MODELS.items() if not model_id]
         if empty:
-            warnings.warn(f"Voice models without an id in settings.py are skipped: {empty}", stacklevel=2)
+            warnings.warn(f"Voice models without an id in settings.py use Fish Audio's default voice: {empty}", stacklevel=2)
 
         self.session = requests.Session()
         self.session.headers["Authorization"] = f"Bearer {self.api_key}"
@@ -70,9 +70,12 @@ class FishTTS:
         return dict(self.voice_models)
 
     def resolve_voice(self, voice):
-        """Turn a voice name from settings into its model id. Raw model ids pass through unchanged."""
+        """Turn a voice name from settings into its model id. Raw model ids pass through unchanged.
+        None for a voice in settings that has no id yet: Fish Audio's default voice is used."""
         if voice in self.voice_models:
             return self.voice_models[voice]
+        if voice in settings.VOICE_MODELS:
+            return None
         if re.fullmatch(r"[0-9a-f]{32}", voice):
             return voice
         raise ValueError(f"Unknown voice '{voice}'. Loaded voices: {list(self.voice_models)}")
@@ -122,6 +125,18 @@ class FishTTS:
         output_path:  where to save; defaults to a temp file
         speed:        0.5 - 2.0
         """
+        audio = self.synthesize(text, voice=voice, speed=speed)
+
+        if output_path is None:
+            output_path = os.path.join(tempfile.gettempdir(), f"fish_tts_{int(time.time() * 1000)}.{self.audio_format}")
+
+        with open(output_path, "wb") as f:
+            f.write(audio)
+
+        return output_path
+
+    def synthesize(self, text, voice=None, speed=1.0) -> bytes:
+        """The same as speak, but returns the audio (in settings.TTS_AUDIO_FORMAT) instead of saving it."""
         if not text or not text.strip():
             raise ValueError("Text is empty")
 
@@ -137,28 +152,22 @@ class FishTTS:
 
         body = {
             "text": text,
-            "reference_id": reference_id,
             "format": self.audio_format,
             "prosody": {"speed": speed},
         }
+
+        if reference_id:
+            body["reference_id"] = reference_id
 
         response = self.session.post(
             f"{API_BASE}/v1/tts",
             json=body,
             headers={"model": self.engine},
-            stream=True,
             timeout=120,
         )
         self._raise_for_error(response)
 
-        if output_path is None:
-            output_path = os.path.join(tempfile.gettempdir(), f"fish_tts_{int(time.time() * 1000)}.{self.audio_format}")
-
-        with open(output_path, "wb") as f:
-            for chunk in response.iter_content(chunk_size=8192):
-                f.write(chunk)
-
-        return output_path
+        return response.content
 
     @staticmethod
     def _raise_for_error(response):
