@@ -20,16 +20,23 @@ MODEL_SAMPLE_RATE = 16000
 
 # The sensitivity that gives the model's own default settings (threshold 0.25, boost 1)
 MODEL_DEFAULT_SENSITIVITY = 25
+# The boost at 1 %. sherpa-onnx's docs: the larger the boost, the easier the wake word triggers
+EASIEST_BOOST = 8
 
 
 def to_detection_settings(sensitivity_percent: int) -> tuple[float, float]:
     """The sensitivity moves two of the model's settings together, returned as (threshold, boost):
     - threshold: how sure the model must be before it reports the wake word, 0.01-0.99
-    - boost: how much the wake word is favored over other speech. About 2 at 1 %, 1 at 25 %, 0.125 at 100 %,
+    - boost: how much the wake word is favored over other speech. 8 at 1 %, 1 at 25 %, 0.125 at 100 %,
       which reaches further than the threshold alone at both ends.
     """
     threshold = min(0.99, max(0.01, sensitivity_percent / 100))
-    boost = 2 ** ((MODEL_DEFAULT_SENSITIVITY - sensitivity_percent) / 25)
+
+    if sensitivity_percent < MODEL_DEFAULT_SENSITIVITY:
+        boost = EASIEST_BOOST ** ((MODEL_DEFAULT_SENSITIVITY - sensitivity_percent) / (MODEL_DEFAULT_SENSITIVITY - 1))
+    else:
+        boost = 2 ** ((MODEL_DEFAULT_SENSITIVITY - sensitivity_percent) / 25)
+
     return threshold, boost
 
 

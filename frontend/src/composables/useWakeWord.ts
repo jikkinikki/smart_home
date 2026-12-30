@@ -27,6 +27,8 @@ const KEYWORD_VOCABULARY_URL = `${SHERPA_ONNX_URL}/bpe.vocab`;
 
 // The sensitivity that gives the model's own default settings (threshold 0.25, boost 1)
 const MODEL_DEFAULT_SENSITIVITY = 25;
+// The boost at 1 %. sherpa-onnx's docs: the larger the boost, the easier the wake word triggers
+const EASIEST_BOOST = 8;
 // Changing the sensitivity rebuilds the keyword spotter, so wait until the slider stops moving
 const SENSITIVITY_CHANGE_DELAY_MS = 300;
 
@@ -83,13 +85,17 @@ function loadScript(url: string) {
 // The sensitivity moves two of the model's settings together:
 // - threshold: how sure the model must be before it reports the wake word, 0.01-0.99
 //   (never 0: sherpa-onnx's wrapper replaces 0 with its default)
-// - boost: how much the wake word is favored over other speech. About 2 at 1 %, 1 at 25 %, 0.125 at 100 %,
+// - boost: how much the wake word is favored over other speech. 8 at 1 %, 1 at 25 %, 0.125 at 100 %,
 //   which reaches further than the threshold alone at both ends.
 function toDetectionSettings(sensitivityPercent: number) {
 
+    const boost = sensitivityPercent < MODEL_DEFAULT_SENSITIVITY
+        ? EASIEST_BOOST ** ((MODEL_DEFAULT_SENSITIVITY - sensitivityPercent) / (MODEL_DEFAULT_SENSITIVITY - 1))
+        : 2 ** ((MODEL_DEFAULT_SENSITIVITY - sensitivityPercent) / 25);
+
     return {
         threshold: Math.min(0.99, Math.max(0.01, sensitivityPercent / 100)),
-        boost: 2 ** ((MODEL_DEFAULT_SENSITIVITY - sensitivityPercent) / 25)
+        boost
     };
 }
 
