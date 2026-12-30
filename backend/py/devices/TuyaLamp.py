@@ -67,6 +67,19 @@ class TuyaLamp(Device.Device, Lamp.Lamp):
 
         return self.tuyaDevice.turn_off(nowait=nowait)
 
+    def toggle(self, nowait: bool = False):
+        super().toggle(nowait=nowait)
+
+        # Tuya has no toggle, so it's the opposite of what the lamp is now
+        state = self.tuyaDevice.state()
+        if "Error" in state:
+            raise RuntimeError(state["Error"])
+
+        if state.get("is_on"):
+            return self.tuyaDevice.turn_off(nowait=nowait)
+
+        return self.tuyaDevice.turn_on(nowait=nowait)
+
     def set_brightness(self, brightness: int, nowait: bool = False):
 
         if not super().set_brightness(brightness, nowait=nowait):

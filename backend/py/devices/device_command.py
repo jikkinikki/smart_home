@@ -14,6 +14,8 @@ class Param:
     type: type  # int, float, str or bool
     min: float | None = None
     max: float | None = None
+    # What the value means when the name and range don't say it, e.g. "0 = warmest, 100 = coolest"
+    description: str = ""
 
     def accepts(self, value) -> bool:
         # True and False are ints in Python, but they aren't numbers here
@@ -42,6 +44,9 @@ class Param:
 
         if self.max is not None:
             description["max"] = self.max
+
+        if self.description:
+            description["description"] = self.description
 
         return description
 

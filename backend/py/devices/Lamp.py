@@ -1,5 +1,5 @@
 import devices.device_command as device_command
-from devices.device_command import Command
+from devices.device_command import Command, Param
 
 
 class Lamp():
@@ -32,13 +32,29 @@ class Lamp():
     def get_state(self) -> dict | None:
         return None
 
-    # The commands run_command knows, see devices/device_command.py.
+    # The commands run_command knows, see devices/device_command.py. Only the ones this lamp supports.
     # A lamp type with more commands adds them to super().get_commands().
     def get_commands(self) -> dict[str, Command]:
-        return {
+        commands = {
             "turn on": Command(self.turn_on),
             "turn off": Command(self.turn_off),
+            "toggle": Command(self.toggle),
+            "set brightness": Command(self.set_brightness, [Param("brightness", int, 0, 100, "percent")]),
         }
+
+        if self._hasTemperature:
+            commands["set temperature"] = Command(
+                self.set_temperature,
+                [Param("temperature", int, 0, 100, "0 = warmest (yellow), 100 = coolest (blue-white)")],
+            )
+
+        if self._hasRGB:
+            commands["set color"] = Command(
+                lambda red, green, blue: self.set_color((red, green, blue)),
+                [Param("red", int, 0, 255), Param("green", int, 0, 255), Param("blue", int, 0, 255)],
+            )
+
+        return commands
 
     # Runs a command by name, e.g. run_command("turn on"). False if the name or the arguments don't match
     # a command, True once it has run (whether the lamp did it isn't checked).
