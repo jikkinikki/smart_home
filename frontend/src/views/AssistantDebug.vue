@@ -296,7 +296,7 @@ onMounted(loadHome);
             <ul v-if="serverAssistant.events.value.length" class="events">
                 <li v-for="event in serverAssistant.events.value" :key="event.time.getTime()" :class="event.type">
                     <span class="hint">{{ event.time.toLocaleTimeString() }}</span>
-                    <span>{{ event.type == 'heard' ? `Heard "${event.text}"` : event.text }}</span>
+                    <span>{{ event.type == 'wake_word_detected' ? `Heard "${event.text}"` : event.text }}</span>
                 </li>
             </ul>
 
@@ -441,7 +441,7 @@ onMounted(loadHome);
         color: var(--text-error);
     }
 
-    li.heard {
+    li.wake_word_detected {
         color: var(--success);
     }
 }

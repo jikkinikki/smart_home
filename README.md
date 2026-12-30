@@ -74,7 +74,7 @@ npm run dev
 
 Starts the backend on port `8742` (reachable on your network, e.g. for microphones) and the frontend on port `5173`. Open `http://localhost:5173`, or the network address Vite prints to use it from your phone.
 
-The backend announces itself on the network with mDNS, so devices on the same wifi (e.g. an ESP32 microphone) find it without its IP address: as the service `_smarthome._tcp`, or the host name `smart-home-backend.local`. See `backend/py/utils/network_announcer.py`.
+The backend announces itself on the network with mDNS, so devices on the same wifi (e.g. an ESP32 microphone) find it without its IP address: as the service `_smarthome._tcp`, or the host name `smart-home-backend.local`. How a microphone streams to the assistant: [docs/microphone-api.md](docs/microphone-api.md).
 
 ## Configuration
 

@@ -2,23 +2,24 @@
 
 Connect a WebSocket to ws://<backend pc>:8742/api/assistant/listen, one connection per microphone.
 Devices on the same wifi find the backend's address with mDNS, see utils/network_announcer.py.
+The full documentation for people making microphones: docs/microphone-api.md
 
 Optional query parameters:
 - sensitivity: the wake word sensitivity for this microphone (1-100 %), default the saved one
 - sample_rate: of the audio sent, default 16000
-- detect_wake_word: false when the device listens for the wake word itself and sends {"listen": true} instead
+- detect_wake_word: false when the device listens for the wake word itself and sends {"type": "listen"} instead
 
 Send:
 - Binary messages: raw audio, 16-bit little-endian mono PCM, all the time
-- {"listen": true}: record a command now, without the wake word (e.g. a button, or the device heard the wake word)
+- {"type": "listen"}: record a command now, without the wake word (e.g. a button, or the device heard the wake word)
 
-Receive:
-- {"state": "listening" | "recording" | "thinking"}: waiting for the wake word / recording the command
-  until a pause / working out and speaking the answer (audio sent meanwhile is ignored)
-- {"heard": "hey jarvis"}: the wake word was heard, recording starts
-- {"answer": {"heard", "actions", "reply", "person", "voice"}, "audio_format": "mp3"}: what was understood and done.
-  When there's a reply, a binary message with the reply spoken (in audio_format) follows.
-- {"error": "..."}: e.g. no command after the wake word, or the saved wake word can't be listened for
+Receive, every text message has a "type":
+- {"type": "state", "state": "listening" | "recording" | "thinking"}: waiting for the wake word / recording the
+  command until a pause / working out and speaking the answer (audio sent meanwhile is ignored)
+- {"type": "wake_word_detected", "wake_word": "hey jarvis"}: recording starts
+- {"type": "answer", "heard", "actions", "reply", "person", "voice", "audio_format": "mp3"}: what was understood and
+  done. When reply isn't empty, a binary message with the reply spoken (in audio_format) follows.
+- {"type": "error", "code": ERROR_..., "message": "..."}
 """
 import asyncio
 import json
@@ -33,6 +34,15 @@ from config import settings
 router = APIRouter(prefix="/assistant", tags=["Assistant"])
 
 BYTES_PER_SAMPLE = 2
+
+# Nothing was said after the wake word or the listen message
+ERROR_NO_COMMAND = "no_command"
+# The saved wake word can't be listened for, e.g. a word the model doesn't know
+ERROR_WAKE_WORD_UNAVAILABLE = "wake_word_unavailable"
+# Understanding or carrying out the command failed, e.g. OpenRouter didn't answer
+ERROR_ANSWER_FAILED = "answer_failed"
+# The answer was sent, but speaking the reply failed, so no audio follows
+ERROR_SPEECH_FAILED = "speech_failed"
 
 
 @router.websocket("/listen")
@@ -53,29 +63,35 @@ async def listen_for_voice_commands(
     # A message can end in the middle of a sample, its first byte waits for the next message
     unfinished_sample = b""
 
+    async def send_state(state: str):
+        await websocket.send_json({"type": "state", "state": state})
+
+    async def send_error(code: str, message: str):
+        await websocket.send_json({"type": "error", "code": code, "message": message})
+
     async def answer(wav: bytes):
         try:
             # The AI, the commands and the speech all block, so they run in a thread
             result = await run_in_threadpool(assistant.handle_audio, wav)
-            await websocket.send_json({"answer": result, "audio_format": settings.TTS_AUDIO_FORMAT})
+            await websocket.send_json({"type": "answer", **result, "audio_format": settings.TTS_AUDIO_FORMAT})
 
             if result["reply"]:
                 try:
                     await websocket.send_bytes(await run_in_threadpool(assistant.speak, result["reply"], result["voice"]))
                 except Exception as exc:
-                    await websocket.send_json({"error": f"Couldn't speak the reply ({exc})"})
+                    await send_error(ERROR_SPEECH_FAILED, f"Couldn't speak the reply ({exc})")
 
         except Exception as exc:
-            await websocket.send_json({"error": f"Couldn't answer ({exc})"})
+            await send_error(ERROR_ANSWER_FAILED, f"Couldn't answer ({exc})")
 
-        await websocket.send_json({"state": "listening"})
+        await send_state("listening")
 
     async def start_recording():
         nonlocal recorder
         recorder = CommandRecorder(sample_rate)
-        await websocket.send_json({"state": "recording"})
+        await send_state("recording")
 
-    await websocket.send_json({"state": "listening"})
+    await send_state("listening")
 
     try:
         while True:
@@ -105,11 +121,11 @@ async def listen_for_voice_commands(
                     finished, recorder = recorder, None
 
                     if finished.heard_speech:
-                        await websocket.send_json({"state": "thinking"})
+                        await send_state("thinking")
                         answering = asyncio.create_task(answer(finished.to_wav()))
                     else:
-                        await websocket.send_json({"error": "No command was said"})
-                        await websocket.send_json({"state": "listening"})
+                        await send_error(ERROR_NO_COMMAND, "No command was said")
+                        await send_state("listening")
                 continue
 
             if not detect_wake_word:
@@ -119,14 +135,14 @@ async def listen_for_voice_commands(
             heard = await run_in_threadpool(wake_word_listener.listen, samples, sample_rate)
 
             if heard:
-                await websocket.send_json({"heard": heard})
+                await websocket.send_json({"type": "wake_word_detected", "wake_word": heard})
                 await start_recording()
 
             if wake_word_listener.problem != reported_problem:
                 reported_problem = wake_word_listener.problem
 
                 if reported_problem:
-                    await websocket.send_json({"error": reported_problem})
+                    await send_error(ERROR_WAKE_WORD_UNAVAILABLE, reported_problem)
 
     finally:
         # Gone mid-answer: the commands already sent still run, there's just no one to tell
@@ -136,6 +152,6 @@ async def listen_for_voice_commands(
 
 def _is_listen_request(text: str) -> bool:
     try:
-        return json.loads(text).get("listen") is True
+        return json.loads(text).get("type") == "listen"
     except (ValueError, AttributeError):
         return False

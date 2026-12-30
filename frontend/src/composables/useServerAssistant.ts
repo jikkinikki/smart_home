@@ -10,8 +10,8 @@ export type ServerAssistantState = 'listening' | 'recording' | 'thinking';
 
 export interface ServerAssistantEvent {
     time: Date;
-    // "heard": the wake word was heard, "error": e.g. no command after it
-    type: 'heard' | 'error';
+    // "error": e.g. no command after the wake word
+    type: 'wake_word_detected' | 'error';
     text: string;
 }
 
@@ -143,19 +143,27 @@ export function useServerAssistant() {
 
         const message = JSON.parse(data);
 
-        if (message.state)
-            state.value = message.state;
+        switch (message.type) {
 
-        if (message.heard)
-            addToHistory(events.value, { time: new Date(), type: 'heard', text: message.heard });
+            case 'state':
+                state.value = message.state;
+                break;
 
-        if (message.error)
-            addToHistory(events.value, { time: new Date(), type: 'error', text: message.error });
+            case 'wake_word_detected':
+                addToHistory(events.value, { time: new Date(), type: 'wake_word_detected', text: message.wake_word });
+                break;
 
-        if (message.answer) {
+            case 'error':
+                addToHistory(events.value, { time: new Date(), type: 'error', text: message.message });
+                break;
 
-            replyAudioFormat = message.audio_format ?? replyAudioFormat;
-            addToHistory(answers.value, { time: new Date(), answer: message.answer });
+            case 'answer': {
+
+                const { heard, actions, reply, person, voice, audio_format } = message;
+                replyAudioFormat = audio_format ?? replyAudioFormat;
+                addToHistory(answers.value, { time: new Date(), answer: { heard, actions, reply, person, voice } });
+                break;
+            }
         }
     }
 
@@ -174,7 +182,7 @@ export function useServerAssistant() {
     function listenNow() {
 
         if (socket?.readyState == WebSocket.OPEN)
-            socket.send(JSON.stringify({ listen: true }));
+            socket.send(JSON.stringify({ type: 'listen' }));
     }
 
     function collectSamples(samples: Float32Array, samplesPerMessage: number) {
